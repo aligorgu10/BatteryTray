@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battery Tray — Mouse ve kulaklık şarjı saatin yanında</title>
+<meta name="description" content="Kablosuz mouse ve kulaklığının şarjını Windows görev çubuğunda gösterir, azalınca uyarır. Ücretsiz, Windows 10/11.">
+<link rel="icon" href="favicon.ico">
+<style>
+  :root {
+    --bg: #11151c; --bg2: #161b23; --card: #1d232d; --border: #2c3441;
+    --text: #eef1f6; --muted: #a9b2c1; --accent: #3dd68c; --accent2: #22b573; --warn: #ffb340; --low: #ff5a5a;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6;
+         font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  header {
+    background:
+      radial-gradient(800px 400px at 10% -10%, rgba(61,214,140,.22), transparent 60%),
+      radial-gradient(700px 360px at 95% 0%, rgba(34,181,115,.16), transparent 60%), var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  nav { display: flex; align-items: center; gap: 12px; padding: 20px 0; }
+  nav img { width: 34px; height: 34px; }
+  nav b { font-size: 18px; }
+  nav .links { margin-left: auto; display: flex; gap: 20px; font-size: 14px; }
+  nav .links a { color: var(--muted); text-decoration: none; }
+  nav .links a:hover { color: var(--text); }
+
+  .hero { display: grid; grid-template-columns: 1.25fr 1fr; gap: 40px; align-items: center; padding: 56px 0 72px; }
+  .hero h1 { font-size: clamp(32px, 5vw, 50px); line-height: 1.12; margin: 0 0 16px; letter-spacing: -.02em; }
+  .hero h1 span { color: var(--accent); }
+  .lead { color: var(--muted); font-size: 18px; margin: 0 0 26px; max-width: 540px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+  .badge { font-size: 13px; padding: 5px 12px; border-radius: 999px; background: rgba(61,214,140,.12); color: var(--accent); border: 1px solid rgba(61,214,140,.3); }
+  .btn { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; border-radius: 14px;
+         padding: 16px 28px; font-size: 18px; transition: transform .12s, box-shadow .12s; }
+  .btn-main { background: linear-gradient(135deg, #52e3a0, var(--accent2)); color: #06190f; box-shadow: 0 10px 30px rgba(34,181,115,.4); }
+  .btn-main:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(34,181,115,.5); }
+  .btn svg { width: 22px; height: 22px; }
+  .sub-dl { margin-top: 14px; font-size: 14px; color: var(--muted); }
+
+  /* Görev çubuğu örneği */
+  .taskbar { background: #1c1f26; border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+             box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+  .taskbar .label { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .bar { display: flex; align-items: center; justify-content: flex-end; gap: 16px; background: #202020; border-radius: 8px;
+         padding: 10px 14px; font-size: 14px; color: #fff; }
+  .bar .item { display: flex; align-items: center; gap: 6px; }
+  .bar .item svg { width: 17px; height: 17px; }
+  .bar .sep { opacity: .5; }
+  .bar .clock { text-align: right; line-height: 1.25; font-size: 12px; }
+  .toast { margin-top: 12px; background: #2b2b2b; border-radius: 10px; padding: 12px 14px; font-size: 13.5px; border-left: 3px solid var(--warn); }
+  .toast b { display: block; font-size: 14px; }
+  .toast span { color: #cfcfcf; }
+
+  section { padding: 64px 0; }
+  h2 { font-size: 30px; margin: 0 0 8px; letter-spacing: -.01em; }
+  .section-sub { color: var(--muted); margin: 0 0 32px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; }
+  .card .ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 21px; margin-bottom: 12px; background: rgba(61,214,140,.12); }
+  .card h3 { margin: 0 0 6px; font-size: 17px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+  .devices { background: var(--bg2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; font-size: 15px; }
+  th, td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  .ok { color: var(--accent); font-weight: 600; }
+  .part { color: var(--warn); font-weight: 600; }
+  .note { color: var(--muted); font-size: 14px; margin-top: 14px; }
+
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; counter-reset: s; }
+  .step { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; }
+  .step::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 36px; height: 36px;
+                  border-radius: 50%; background: linear-gradient(135deg, #52e3a0, var(--accent2)); color: #06190f; font-weight: 700; margin-bottom: 12px; }
+  .step h3 { margin: 0 0 6px; font-size: 16px; }
+  .step p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .smartscreen { margin-top: 22px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; background: #0f2a4a;
+                 border: 1px solid #1f4f86; border-radius: 14px; padding: 18px 22px; color: #d7e7fb; }
+  .smartscreen .fake { background: #0063b1; color: #fff; border-radius: 8px; padding: 10px 14px; font-size: 13px; line-height: 1.4; min-width: 230px; }
+  .smartscreen .fake .run { display: inline-block; margin-top: 8px; border: 1px solid #fff; padding: 3px 10px; border-radius: 4px; }
+  .smartscreen p { margin: 0; flex: 1; min-width: 240px; font-size: 14.5px; }
+
+  details { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--muted); margin: 10px 0 0; }
+  .cta { text-align: center; }
+  footer { border-top: 1px solid var(--border); padding: 28px 0 40px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; padding-top: 24px; }
+    .grid { grid-template-columns: 1fr 1fr; }
+    .steps { grid-template-columns: 1fr 1fr; }
+    nav .links { display: none; }
+  }
+  @media (max-width: 540px) { .grid, .steps { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <img src="logo.png" alt="">
+      <b>Battery Tray</b>
+      <div class="links">
+        <a href="#ozellikler">Özellikler</a>
+        <a href="#cihazlar">Cihazlar</a>
+        <a href="#kurulum">Kurulum</a>
+        <a href="#sss">Sorular</a>
+      </div>
+    </nav>
+    <div class="hero">
+      <div>
+        <h1>Mouse ve kulaklık şarjı <span>saatin yanında</span></h1>
+        <p class="lead">Kablosuz mouse'unun ve kulaklığının pilini görev çubuğunda gösterir. Azalınca uyarır, dolunca haber verir. Üretici programlarını açık tutmana gerek yok.</p>
+        <div class="badges">
+          <span class="badge">✓ Oyunlara dokunmaz</span>
+          <span class="badge">✓ Yönetici izni istemez</span>
+          <span class="badge">✓ Ücretsiz</span>
+        </div>
+        <a class="btn btn-main" href="https://github.com/aligorgu10/BatteryTray/releases/latest/download/BatteryTrayKurulum.exe">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          Battery Tray'i İndir
+        </a>
+        <div class="sub-dl">
+          Windows 10 / 11 (64 bit) · .NET kurmana gerek yok ·
+          <a href="https://github.com/aligorgu10/BatteryTray/releases/latest/download/BatteryTray.exe">kurmadan çalışan sürüm</a> ·
+          <a href="https://github.com/aligorgu10/BatteryTray/releases">tüm sürümler</a>
+        </div>
+      </div>
+      <div class="taskbar" aria-hidden="true">
+        <div class="label">Görev çubuğunda böyle görünür</div>
+        <div class="bar">
+          <span class="item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>
+            58%
+          </span>
+          <span class="item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg>
+            31%
+          </span>
+          <span class="sep">|</span>
+          <span class="clock">21:40<br>05.12.2026</span>
+        </div>
+        <div class="toast"><b>Mouse pili azaldı</b><span>%19 kaldı. Şarj etmeyi unutma.</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="ozellikler">
+  <div class="wrap">
+    <h2>Neler yapar?</h2>
+    <p class="section-sub">Küçük, sessiz, arka planda çalışır. Pencere yok; her şey saatin yanında.</p>
+    <div class="grid">
+      <div class="card"><div class="ico">🔋</div><h3>Görev çubuğunda yüzde</h3><p>Kulaklık ve mouse yüzdeleri saatin hemen solunda yazıyla görünür.</p></div>
+      <div class="card"><div class="ico">🔔</div><h3>Düşük pil uyarısı</h3><p>İki uyarı seviyesi (ör. %20 ve %10) ve istediğin uyarı sesi. Oyunun ortasında kapanma sürprizi yok.</p></div>
+      <div class="card"><div class="ico">⚡</div><h3>Şarj ve tam dolu</h3><p>Şarj olurken simge değişir, %100 olunca "şarjdan çıkarabilirsin" der.</p></div>
+      <div class="card"><div class="ico">🎨</div><h3>Windows ile uyumlu</h3><p>Açık ve koyu görev çubuğuna, ekran ölçeğine kendiliğinden uyar.</p></div>
+      <div class="card"><div class="ico">🪶</div><h3>Hafif</h3><p>Dakikada bir kısa bir soru sorar, gerisinde uyur. Oyun performansını etkilemez.</p></div>
+      <div class="card"><div class="ico">🆘</div><h3>Cihaz raporu</h3><p>Cihazın görünmüyorsa tek tıkla rapor oluştur, destek için gönder.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="cihazlar" class="devices">
+  <div class="wrap">
+    <h2>Desteklenen cihazlar</h2>
+    <p class="section-sub">Liste büyüyor. Cihazın yoksa cihaz raporunu gönder.</p>
+    <table>
+      <tr><th>Marka</th><th>Bağlantı</th><th>Durum</th></tr>
+      <tr><td>Logitech G (ör. PRO X SUPERLIGHT 2)</td><td>LIGHTSPEED alıcı, kablo</td><td class="ok">Destekleniyor</td></tr>
+      <tr><td>ATK / VXE / VGN mouse</td><td>2.4G alıcı, kablo</td><td class="part">Yeni · deneniyor</td></tr>
+      <tr><td>SteelSeries Arctis Nova 7 ailesi</td><td>USB kablosuz alıcı</td><td class="ok">Destekleniyor</td></tr>
+      <tr><td>Bluetooth kulaklık ve mouse (Havit dahil)</td><td>Bluetooth</td><td class="ok">Windows'un gösterdiği her cihaz</td></tr>
+      <tr><td>Havit kulaklık</td><td>USB kablosuz alıcı</td><td class="part">Çoğu alıcı pil bilgisi göndermiyor</td></tr>
+    </table>
+    <p class="note">ATK mouse'larda ATK'nın web sürücüsü açıkken pil okunamayabilir. ATK mouse'lar Bluetooth modunda pil bilgisi vermez.</p>
+  </div>
+</section>
+
+<section id="kurulum">
+  <div class="wrap">
+    <h2>Nasıl kurulur?</h2>
+    <p class="section-sub">Bir dakika sürer.</p>
+    <div class="steps">
+      <div class="step"><h3>İndir</h3><p>Yukarıdaki <b>İndir</b> düğmesine bas.</p></div>
+      <div class="step"><h3>Çift tıkla</h3><p>İndirilenlerdeki <b>BatteryTrayKurulum.exe</b>'ye çift tıkla.</p></div>
+      <div class="step"><h3>"Ek bilgi"</h3><p>Mavi Windows uyarısı çıkarsa <b>Ek bilgi</b>'ye tıkla, sonra <b>Yine de çalıştır</b>.</p></div>
+      <div class="step"><h3>"Kur"</h3><p><b>Kur</b>'a bas. Yüzdeler saatin yanında görünür.</p></div>
+    </div>
+    <div class="smartscreen">
+      <div class="fake"><b>Windows bilgisayarınızı korudu</b><br><u>Ek bilgi</u><br><span class="run">Yine de çalıştır</span></div>
+      <p>Bu uyarı program imzalı (ücretli sertifikalı) olmadığı için çıkar; virüs olduğu anlamına gelmez. Yeni ve az indirilen her programda görünür.</p>
+    </div>
+  </div>
+</section>
+
+<section id="sss">
+  <div class="wrap">
+    <h2>Sık sorulanlar</h2>
+    <details><summary>Oyunlarda sorun çıkarır mı, ban yer miyim?</summary><p>Hayır. Battery Tray oyunlara hiç dokunmaz: oyun belleğini okumaz, tuş ya da fare göndermez, sürücü kurmaz, oyunların üstüne çizim yapmaz. Sadece mouse'un ve kulaklığın alıcısına "pil kaç?" diye sorar.</p></details>
+    <details><summary>Yüzdeler görünmüyor</summary><p>Görev çubuğundaki ^ okuna tıkla, Battery Tray simgesine sağ tıkla. Menüde "Görev çubuğunda yazıyla göster" açık olmalı. Cihazın listede değilse "Cihazım görünmüyor → Cihaz raporu oluştur".</p></details>
+    <details><summary>G HUB / SteelSeries GG açıkken çalışır mı?</summary><p>Evet, ikisi aynı anda çalışabilir.</p></details>
+    <details><summary>Nasıl kaldırırım?</summary><p>Windows Ayarlar → Uygulamalar → Battery Tray → Kaldır.</p></details>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="wrap">
+    <h2>Pilin bitmeden haberin olsun</h2>
+    <p class="section-sub">Ücretsiz. Yönetici izni istemez.</p>
+    <a class="btn btn-main" href="https://github.com/aligorgu10/BatteryTray/releases/latest/download/BatteryTrayKurulum.exe">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+      Battery Tray'i İndir
+    </a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Battery Tray · Windows 10 / 11</span>
+    <span>İletişim (Discord): <b>xrelann</b> · <a href="https://github.com/aligorgu10/BatteryTray">GitHub</a> · <a href="https://aligorgu10.github.io/Pivot/">Pivot</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

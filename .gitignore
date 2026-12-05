@@ -1,0 +1,23 @@
+﻿# Derleme çıktıları
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+
+# Dağıtım çıktısı (GitHub Release'e yüklenir, depoya değil)
+Dagitim/
+*.exe
+*.zip
+
+# Kişisel notlar ve ayarlar (bilgisayara özel yollar içerir)
+NOTLAR.md
+settings.json
+*.local.json
+.claude/
+
+# Windows
+Thumbs.db
+desktop.ini
